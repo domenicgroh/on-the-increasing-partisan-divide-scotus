@@ -20,11 +20,12 @@ Version 1.1.0 of these replication materials is permanently archived on Zenodo:
 
 ## Data sources
 
-The analysis combines three principal data sources:
+The analysis uses four externally produced datasets:
 
 1. The Case Salience Index covering 1953–2014.
 2. The updated Case Salience Index covering 2015–2024.
 3. The Supreme Court Database, 2025 Release 01, Justice-Centered Citation-Organized dataset.
+4. The pre-decision salience estimates of Clark, Lax, and Rice (2015), covering 1955–2008.
 
 See `data/README.md` for source information, required filenames, and data-use information.
 
