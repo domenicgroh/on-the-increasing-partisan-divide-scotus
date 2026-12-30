@@ -45,6 +45,8 @@ load_quietly <- function(pkgs) {
 
 install_if_missing(required_pkgs)
 load_quietly(required_pkgs)
+
+knitr::opts_chunk$set(dev = "cairo_pdf", fig.ext = "pdf")
 ```
 
 ## Library Versions
@@ -74,13 +76,13 @@ The analysis covers **October Terms 1953–2024**. Because CSI is a continuous m
 
 ### Created objects
 
-- **analysis_start_term** — first Supreme Court term included (`1953`).
+-   **analysis_start_term** — first Supreme Court term included (`1953`).
 
-- **analysis_end_term** — final Supreme Court term included (`2024`).
+-   **analysis_end_term** — final Supreme Court term included (`2024`).
 
-- **csi_cutoffs** — vector of CSI thresholds used in descriptive analyses (`3:7`).
+-   **csi_cutoffs** — vector of CSI thresholds used in descriptive analyses (`3:7`).
 
-- **rolling_window_terms** — number of Supreme Court terms pooled in the rolling-window analyses (`5`).
+-   **rolling_window_terms** — number of Supreme Court terms pooled in the rolling-window analyses (`5`).
 
 ```{r Analysis parameters}
 
@@ -95,6 +97,16 @@ csi_cutoffs <- 3:7
 
 # Main rolling-window width used for descriptive time-series analyses.
 rolling_window_terms <- 5L
+
+# Consistent figure labels for the two measures of appointment-party division.
+# Unicode U+03C6 is the curved lowercase phi used in the manuscript.
+phi_plot_labeller <- ggplot2::as_labeller(c(
+  "Mean absolute phi" = "Absolute \u03C6",
+  "Mean margin-normalized phi" = "Margin-normalized \u03C6",
+  "Margin-normalized phi" = "Margin-normalized \u03C6",
+  "Mean absolute phi gap" = "Absolute \u03C6 gap",
+  "Mean margin-normalized phi gap" = "Margin-normalized \u03C6 gap"
+))
 
 message(
   "Analysis period: OT", analysis_start_term, "-OT", analysis_end_term)
@@ -116,35 +128,35 @@ Define the project-level folders and locate the four source files required for t
 
 The substantive analysis uses:
 
-- the original **Case Salience Index (CSI)** covering 1953–2014,
+-   the original **Case Salience Index (CSI)** covering 1953–2014,
 
-- the updated **CSI** covering 2015–2024,
+-   the updated **CSI** covering 2015–2024,
 
-- the **Supreme Court Database (SCDB) Justice-Centered Citation-Organized dataset**,
+-   the **Supreme Court Database (SCDB) Justice-Centered Citation-Organized dataset**,
 
-- the published **Clark–Lax–Rice pre-decision salience estimates** used for measurement validation.
+-   the published **Clark–Lax–Rice pre-decision salience estimates** used for measurement validation.
 
 The main analysis therefore covers **October Terms 1953–2024**. OT2025/2025–26 is not appended to the principal time series because a directly comparable CSI measure is not yet available for that term.
 
 ### Created objects
 
-- **data_dir** — preferred directory containing the raw source files.
+-   **data_dir** — preferred directory containing the raw source files.
 
-- **fig_dir** — output directory for figures.
+-   **fig_dir** — output directory for figures.
 
-- **table_dir** — output directory for CSV tables.
+-   **table_dir** — output directory for CSV tables.
 
-- **analysis_dir** — output directory for derived case-level datasets.
+-   **analysis_dir** — output directory for derived case-level datasets.
 
-- **resolve_input_path()** — helper function locating a file in `data/` or the working directory.
+-   **resolve_input_path()** — helper function locating a file in `data/` or the working directory.
 
-- **old_csi_file** — path to `CSI-1953-2014.xls`.
+-   **old_csi_file** — path to `CSI-1953-2014.xls`.
 
-- **new_csi_zip** — path to `CSI_2015-2024.zip`.
+-   **new_csi_zip** — path to `CSI_2015-2024.zip`.
 
-- **scdb_zip** — path to `SCDB_2025_01_justiceCentered_Citation.csv_.zip`.
+-   **scdb_zip** — path to `SCDB_2025_01_justiceCentered_Citation.csv_.zip`.
 
-- **clr_file** — path to `CLRSalienceEstimates100714.RData`.
+-   **clr_file** — path to `CLRSalienceEstimates100714.RData`.
 
 ```{r Project Directories and Input Files}
 
@@ -209,21 +221,21 @@ The **Case Salience Index (CSI)** is a continuous measure of contemporaneous med
 
 For each decision, four newspapers are scored separately:
 
-- *Los Angeles Times*
+-   *Los Angeles Times*
 
-- *Chicago Tribune*
+-   *Chicago Tribune*
 
-- *Washington Post*
+-   *Washington Post*
 
-- *New York Times*
+-   *New York Times*
 
 Each newspaper contributes:
 
-- **0** — no coverage,
+-   **0** — no coverage,
 
-- **1** — coverage, but not on the front page,
+-   **1** — coverage, but not on the front page,
 
-- **2** — front-page coverage.
+-   **2** — front-page coverage.
 
 The four newspaper scores are then added:
 
@@ -245,23 +257,23 @@ The resulting dataset then preserves the continuous CSI score as well as the fou
 
 ### Created objects
 
-- **extract_one_csv()** — helper function that extracts the relevant CSV from a ZIP archive.
+-   **extract_one_csv()** — helper function that extracts the relevant CSV from a ZIP archive.
 
-- **canonical_name()** — helper function that standardizes column names for matching.
+-   **canonical_name()** — helper function that standardizes column names for matching.
 
-- **pick_column()** — defensive helper selecting a source column from a set of plausible names.
+-   **pick_column()** — defensive helper selecting a source column from a set of plausible names.
 
-- **normalise_csi()** — converts either CSI source file into a common structure.
+-   **normalise_csi()** — converts either CSI source file into a common structure.
 
-- **csi_old_raw** — raw 1953–2014 CSI import.
+-   **csi_old_raw** — raw 1953–2014 CSI import.
 
-- **csi_new_raw** — raw 2015–2024 CSI import.
+-   **csi_new_raw** — raw 2015–2024 CSI import.
 
-- **csi_old**, **csi_new** — normalized CSI datasets.
+-   **csi_old**, **csi_new** — normalized CSI datasets.
 
-- **CSI_CaseUniverse** — combined CSI case universe for OT1953–OT2024.
+-   **CSI_CaseUniverse** — combined CSI case universe for OT1953–OT2024.
 
-- **CSI_threshold_counts** — diagnostic table reporting the number of cases meeting each CSI threshold defined in `csi_cutoffs`.
+-   **CSI_threshold_counts** — diagnostic table reporting the number of cases meeting each CSI threshold defined in `csi_cutoffs`.
 
 ```{r Case Salience Index}
 
@@ -451,17 +463,17 @@ Justice-centered data are required because the dependent variable will be recons
 
 The SCDB `majority` field will later be used to identify each justice's disposition side:
 
-- `majority == 2` — majority/disposition side,
+-   `majority == 2` — majority/disposition side,
 
-- `majority == 1` — dissenting side.
+-   `majority == 1` — dissenting side.
 
 The SCDB **`naturalCourt`** variable is retained because later descriptive analyses will summarize appointing-party alignment across periods of unchanged Supreme Court membership rather than relying only on arbitrary calendar decades.
 
 ### Created objects
 
-- **scdb_csv** — path to the extracted justice-centered SCDB CSV file.
+-   **scdb_csv** — path to the extracted justice-centered SCDB CSV file.
 
-- **SCDB_JusticeVotes_raw** — justice-centered SCDB observations for OT1953–OT2024, retaining one row per justice × case and all source variables needed for subsequent coalition and Natural Court analyses.
+-   **SCDB_JusticeVotes_raw** — justice-centered SCDB observations for OT1953–OT2024, retaining one row per justice × case and all source variables needed for subsequent coalition and Natural Court analyses.
 
 ```{r Supreme Court Database}
 
@@ -517,13 +529,13 @@ Court-composition periods themselves are not inferred solely from these dates. S
 
 ### Created objects
 
-- **justice_metadata** — justice-level crosswalk containing appointing president, appointing-president party, service-start date, and service-end date.
+-   **justice_metadata** — justice-level crosswalk containing appointing president, appointing-president party, service-start date, and service-end date.
 
-- **justice_transitions** — chronologically ordered table showing changes in Supreme Court membership during the analysis period.
+-   **justice_transitions** — chronologically ordered table showing changes in Supreme Court membership during the analysis period.
 
-- **unmapped_justices** — diagnostic table identifying any SCDB justice without a corresponding metadata record.
+-   **unmapped_justices** — diagnostic table identifying any SCDB justice without a corresponding metadata record.
 
-- **SCDB_JusticeVotes** — justice-centered SCDB data with justice metadata and provisional majority/dissent-side coding attached.
+-   **SCDB_JusticeVotes** — justice-centered SCDB data with justice metadata and provisional majority/dissent-side coding attached.
 
 ```{r Appointing-President Party and Justice Service Coding}
 
@@ -711,13 +723,13 @@ $$|\phi|$$
 
 For any coefficient $|\phi|$, the interpretation is:
 
-- **(**$|\phi|$= 1) — perfect appointing-party sorting.
-- **(**$|\phi|\approx0$) — appointing party has little association with the side taken by a justice.
-- Intermediate values represent partial party sorting.
+-   **(**$|\phi|$= 1) — perfect appointing-party sorting.
+-   **(**$|\phi|\approx0$) — appointing party has little association with the side taken by a justice.
+-   Intermediate values represent partial party sorting.
 
 #### Created objects
 
-- **phi_abs_from_counts()** — helper computing absolute phi from the four cell counts.
+-   **phi_abs_from_counts()** — helper computing absolute phi from the four cell counts.
 
 ```{r Absolute Phi}
 
@@ -761,19 +773,19 @@ $$|\phi|_{\text{normalized}}
 
 It is interpreted similarly to $|\phi|$:
 
-- **0** — no observed appointing-party association.
+-   **0** — no observed appointing-party association.
 
-- **1** — the strongest appointing-party association mathematically possible given the observed margins.
+-   **1** — the strongest appointing-party association mathematically possible given the observed margins.
 
-- Intermediate values indicate the proportion of the maximum feasible association that is realized.
+-   Intermediate values indicate the proportion of the maximum feasible association that is realized.
 
 The raw absolute phi coefficient remains the **principal outcome measure**. Margin-normalized phi is retained as a robustness measure for comparisons across Court compositions and vote margins.
 
 #### Created objects
 
-- **phi_max_from_margins()** — calculates the maximum absolute phi attainable given the observed row and column margins.
+-   **phi_max_from_margins()** — calculates the maximum absolute phi attainable given the observed row and column margins.
 
-- **phi_normalized_from_counts()** — calculates observed absolute phi as a proportion of the maximum attainable absolute phi.
+-   **phi_normalized_from_counts()** — calculates observed absolute phi as a proportion of the maximum attainable absolute phi.
 
 ```{r Margin Normalized Phi}
 
@@ -826,13 +838,13 @@ The following chunk collapses the justice-centered SCDB file to one row per Supr
 
 A **strict appointing-party split** is coded `TRUE` when:
 
-- all participating Republican-appointed justices are on one disposition side;
+-   all participating Republican-appointed justices are on one disposition side;
 
-- all participating Democratic-appointed justices are on the opposite disposition side;
+-   all participating Democratic-appointed justices are on the opposite disposition side;
 
-- both appointing-party groups are represented; and
+-   both appointing-party groups are represented; and
 
-- the case is non-unanimous.
+-   the case is non-unanimous.
 
 Cases decided by an equal division are not assigned a majority/dissent party-alignment score because the SCDB majority/minority coding does not provide a suitable majority-versus-dissent distinction for the present analysis.
 
@@ -840,7 +852,7 @@ The resulting case-level data also retain the SCDB `naturalCourt` identifier so 
 
 ### Created objects
 
-- **SCDB_CaseVotes** — one row per SCDB case containing case metadata, Natural Court identifier, vote counts, appointing-party composition, party-by-side cell counts, raw absolute phi, margin-normalized phi, and strict appointing-party split status.
+-   **SCDB_CaseVotes** — one row per SCDB case containing case metadata, Natural Court identifier, vote counts, appointing-party composition, party-by-side cell counts, raw absolute phi, margin-normalized phi, and strict appointing-party split status.
 
 ```{r case-level-voting-coalitions}
 
@@ -1027,13 +1039,13 @@ No single CSI cutoff is imposed at this stage. CSI remains continuous, and subse
 
 ### Created objects
 
-- **SCOTUS_CaseData** — merged case-level CSI and SCDB dataset for OT1953–OT2024.
+-   **SCOTUS_CaseData** — merged case-level CSI and SCDB dataset for OT1953–OT2024.
 
-- **SCOTUS_Contested** — principal sample containing cases with at least two minority votes and calculable absolute phi.
+-   **SCOTUS_Contested** — principal sample containing cases with at least two minority votes and calculable absolute phi.
 
-- **SCOTUS_NonUnanimous** — robustness sample containing all cases with at least one minority vote and calculable absolute phi.
+-   **SCOTUS_NonUnanimous** — robustness sample containing all cases with at least one minority vote and calculable absolute phi.
 
-- **SCOTUS_CloselyDivided** — robustness sample containing cases with at least three minority votes and calculable absolute phi.
+-   **SCOTUS_CloselyDivided** — robustness sample containing cases with at least three minority votes and calculable absolute phi.
 
 ```{r merge-salience-voting-data}
 
@@ -1111,31 +1123,31 @@ Verify the integrity of the merged case-level dataset before undertaking substan
 
 The diagnostics assess:
 
-- temporal coverage of the CSI–SCDB merge;
+-   temporal coverage of the CSI–SCDB merge;
 
-- CSI cases without a corresponding SCDB case;
+-   CSI cases without a corresponding SCDB case;
 
-- the number of cases meeting each CSI threshold;
+-   the number of cases meeting each CSI threshold;
 
-- the number of equal divisions;
+-   the number of equal divisions;
 
-- the number of cases with calculable raw and margin-normalized phi;
+-   the number of cases with calculable raw and margin-normalized phi;
 
-- the size of the principal contested sample; and
+-   the size of the principal contested sample; and
 
-- the number and proportion of strict appointing-party splits.
+-   the number and proportion of strict appointing-party splits.
 
 Because no single CSI threshold is privileged, threshold counts are calculated for every value contained in `csi_cutoffs`.
 
 ### Created objects
 
-- **unmatched_csi_cases** — CSI cases for which no matching SCDB case-level record was found.
+-   **unmatched_csi_cases** — CSI cases for which no matching SCDB case-level record was found.
 
-- **phi_summary** — descriptive statistics for raw and margin-normalized phi in the principal contested sample.
+-   **phi_summary** — descriptive statistics for raw and margin-normalized phi in the principal contested sample.
 
-- **threshold_diagnostics** — case counts at each CSI threshold in both the full merged universe and principal contested sample.
+-   **threshold_diagnostics** — case counts at each CSI threshold in both the full merged universe and principal contested sample.
 
-- **merge_diagnostics** — compact summary of key merge and coding diagnostics.
+-   **merge_diagnostics** — compact summary of key merge and coding diagnostics.
 
 ```{r merge-coding-diagnostics}
 
@@ -1264,15 +1276,15 @@ Helper functions are also defined for means, medians, and proportions so that gr
 
 ### Created objects
 
-- **safe_mean()** — calculates a mean while safely handling groups containing only missing observations.
+-   **safe_mean()** — calculates a mean while safely handling groups containing only missing observations.
 
-- **safe_median()** — calculates a median while safely handling groups containing only missing observations.
+-   **safe_median()** — calculates a median while safely handling groups containing only missing observations.
 
-- **safe_rate()** — calculates a proportion from a logical variable while safely handling missing observations.
+-   **safe_rate()** — calculates a proportion from a logical variable while safely handling missing observations.
 
-- **rolling_years** — Supreme Court terms at which trailing estimates are reported.
+-   **rolling_years** — Supreme Court terms at which trailing estimates are reported.
 
-- **rolling_lookback** — number of preceding terms added to each trailing window.
+-   **rolling_lookback** — number of preceding terms added to each trailing window.
 
 ```{r descriptive-analysis-setup}
 
@@ -1313,17 +1325,17 @@ message(
 
 The following code provides an early descriptive overview of the historical development of strict appointing-party alignment among highly salient contested Supreme Court cases.
 
-The analysis restricts attention to cases with **CSI \>= 5**. From OT1955 through OT2004, cases are summarized in consecutive ten-term periods. Beginning with OT2005, the analysis switches to five-term periods in order to provide greater temporal resolution during the period in which the breakpoint analysis indicates that the relationship between salience and appointing-party alignment began to change.
+The analysis restricts attention to cases with **CSI \>= 5**. Cases are summarized in consecutive five-term periods from OT1955 through OT2024, with a separate interval for OT1953-OT1954 to retain the complete analysis period.
 
 For each period, the table reports the number of contested cases for which a strict appointing-party split can be classified, the number producing such a split, and the corresponding strict-split rate. These periods are descriptive summaries and do not replace Natural Courts or individual Supreme Court terms as the principal temporal units elsewhere in the analysis.
 
 ### Created objects
 
-- **strict_split_period_levels** — ordered historical periods used in the table.
+-   **strict_split_period_levels** — ordered historical periods used in the table.
 
-- **Strict_Split_Period** — analytical summary of strict appointing-party splits among CSI \>= 5 contested cases by historical period.
+-   **Strict_Split_Period** — analytical summary of strict appointing-party splits among CSI \>= 5 contested cases by historical period.
 
-- **Strict_Split_Period_Table** — publication-facing version of the historical summary.
+-   **Strict_Split_Period_Table** — publication-facing version of the historical summary.
 
 ```{r historical-strict-party-splits}
 
@@ -1331,29 +1343,16 @@ For each period, the table reports the number of contested cases for which a str
 
 # ---------------------------------------------------------------------------
 # Historical period structure
-#
-# Ten-term periods are used through OT2004:
-#
-#   OT1955-OT1964
-#   OT1965-OT1974
-#   OT1975-OT1984
-#   OT1985-OT1994
-#   OT1995-OT2004
-#
-# Five-term periods are used beginning with OT2005:
-#
-#   OT2005-OT2009
-#   OT2010-OT2014
-#   OT2015-OT2019
-#   OT2020-OT2024
-#
-# OT1953-OT1954 remain in the full analytical dataset but are intentionally
-# outside this descriptive period table.
+# Five-term intervals beginning in OT1955, plus OT1953-OT1954.
+# A uniform window avoids changing temporal resolution midway through
+# the descriptive comparison.
 # ---------------------------------------------------------------------------
 
+strict_split_period_starts <- seq.int(1955L, analysis_end_term, by = 5L)
 strict_split_period_levels <- c(
-  "1955-1964", "1965-1974", "1975-1984", "1985-1994", "1995-2004",
-  "2005-2009", "2010-2014", "2015-2019", "2020-2024")
+  "1953-1954",
+  paste0(strict_split_period_starts, "-",
+         pmin(strict_split_period_starts + 4L, analysis_end_term)))
 
 # ---------------------------------------------------------------------------
 # Historical strict-split summary
@@ -1363,31 +1362,14 @@ strict_split_period_levels <- c(
 # ---------------------------------------------------------------------------
 
 Strict_Split_Period <- SCOTUS_Contested %>% dplyr::filter(
-    term >= 1955, term <= 2024, csi >= 5, !is.na(strict_party_split)) %>%
+    term >= analysis_start_term, term <= analysis_end_term,
+    csi >= 5, !is.na(strict_party_split)) %>%
   dplyr::mutate(
-    
-    Period = dplyr::case_when(
-        
-        term >= 1955 & term <= 1964 ~ "1955-1964",
-        
-        term >= 1965 & term <= 1974 ~ "1965-1974",
-        
-        term >= 1975 & term <= 1984 ~ "1975-1984",
-        
-        term >= 1985 & term <= 1994 ~ "1985-1994",
-        
-        term >= 1995 & term <= 2004 ~ "1995-2004",
-        
-        term >= 2005 & term <= 2009 ~ "2005-2009",
-        
-        term >= 2010 & term <= 2014 ~ "2010-2014",
-        
-        term >= 2015 & term <= 2019 ~ "2015-2019",
-        
-        term >= 2020 & term <= 2024 ~ "2020-2024",
-        
-        TRUE ~ NA_character_),
-    
+    Period_Start = 1955L + 5L * ((term - 1955L) %/% 5L),
+    Period = dplyr::if_else(
+      term < 1955L, "1953-1954",
+      paste0(Period_Start, "-",
+             pmin(Period_Start + 4L, analysis_end_term))),
     Period = factor(Period, levels = strict_split_period_levels)) %>%
   dplyr::filter(!is.na(Period)) %>% dplyr::group_by(Period) %>%
   dplyr::summarise(
@@ -1431,35 +1413,35 @@ Rather than divide the Court's history into arbitrary calendar decades, the prin
 
 For each Natural Court, the analysis records:
 
-- the first and last Supreme Court terms represented;
+-   the first and last Supreme Court terms represented;
 
-- the first and last decision dates observed in the CSI–SCDB data;
+-   the first and last decision dates observed in the CSI–SCDB data;
 
-- the Chief Justice;
+-   the Chief Justice;
 
-- the number of Republican-appointed and Democratic-appointed justices;
+-   the number of Republican-appointed and Democratic-appointed justices;
 
-- the number of CSI cases;
+-   the number of CSI cases;
 
-- the number and proportion of contested cases;
+-   the number and proportion of contested cases;
 
-- the number and proportion of closely divided cases.
+-   the number and proportion of closely divided cases.
 
 A separate transition object compares the membership of successive Natural Courts so that later analysis can identify which justices entered or departed when a new Court composition began.
 
 ### Created objects
 
-- **NaturalCourt_Periods** — term and decision-date boundaries for each Natural Court.
+-   **NaturalCourt_Periods** — term and decision-date boundaries for each Natural Court.
 
-- **NaturalCourt_Members** — one row per justice × Natural Court.
+-   **NaturalCourt_Members** — one row per justice × Natural Court.
 
-- **NaturalCourt_Composition** — appointing-party composition of each Natural Court.
+-   **NaturalCourt_Composition** — appointing-party composition of each Natural Court.
 
-- **NaturalCourt_MemberSets** — list of justice membership sets for each Natural Court.
+-   **NaturalCourt_MemberSets** — list of justice membership sets for each Natural Court.
 
-- **NaturalCourt_Transitions** — justices entering and departing between successive Natural Courts.
+-   **NaturalCourt_Transitions** — justices entering and departing between successive Natural Courts.
 
-- **NaturalCourt_CaseSummary** — CSI case counts and vote-division proportions within each Natural Court.
+-   **NaturalCourt_CaseSummary** — CSI case counts and vote-division proportions within each Natural Court.
 
 ```{r natural-court-composition}
 
@@ -1616,9 +1598,9 @@ Internal identifiers and variables needed only for subsequent analysis are retai
 
 ### Created objects
 
-- **NaturalCourt_Alignment** — appointing-party alignment statistics among contested cases by Natural Court.
+-   **NaturalCourt_Alignment** — appointing-party alignment statistics among contested cases by Natural Court.
 
-- **NaturalCourt_Descriptives** — combined Natural Court composition, vote-division, and alignment data used for the table and subsequent analyses.
+-   **NaturalCourt_Descriptives** — combined Natural Court composition, vote-division, and alignment data used for the table and subsequent analyses.
 
 ```{r natural-court-alignment}
 
@@ -1697,19 +1679,19 @@ This distinguishes two questions:
 
 For each CSI cutoff, cases at or above the cutoff are compared with cases below the cutoff. The table reports:
 
-- unanimous decisions;
+-   unanimous decisions;
 
-- decisions with exactly one minority vote;
+-   decisions with exactly one minority vote;
 
-- contested decisions with at least two minority votes;
+-   contested decisions with at least two minority votes;
 
-- closely divided decisions with at least three minority votes.
+-   closely divided decisions with at least three minority votes.
 
 The latter two categories are intentionally overlapping: every case with at least three minority votes is also a contested case.
 
 ### Created objects
 
-- **Vote_Division_Thresholds** — vote-division proportions for high- and lower-salience cases at every CSI cutoff.
+-   **Vote_Division_Thresholds** — vote-division proportions for high- and lower-salience cases at every CSI cutoff.
 
 ```{r vote-division-csi-thresholds}
 
@@ -1779,27 +1761,27 @@ All nine trajectories use identical line widths and are ordered in the legend fr
 
 ### Created objects
 
-- **csi_plot_cutoffs** — nested plotting thresholds from 0 through 7.
+-   **csi_plot_cutoffs** — nested plotting thresholds from 0 through 7.
 
-- **Rolling_Phi_Thresholds** — rolling estimates for CSI \>= 0 through CSI \>= 7.
+-   **Rolling_Phi_Thresholds** — rolling estimates for CSI \>= 0 through CSI \>= 7.
 
-- **Rolling_Phi_ExactZero** — rolling estimates restricted to CSI = 0.
+-   **Rolling_Phi_ExactZero** — rolling estimates restricted to CSI = 0.
 
-- **min_cases_for_plot** — minimum number of contested cases required to display a rolling estimate.
+-   **min_cases_for_plot** — minimum number of contested cases required to display a rolling estimate.
 
-- **Rolling_Phi_Thresholds_Long** — long-format nested-threshold estimates.
+-   **Rolling_Phi_Thresholds_Long** — long-format nested-threshold estimates.
 
-- **Rolling_Phi_ExactZero_Long** — long-format exact-zero estimates.
+-   **Rolling_Phi_ExactZero_Long** — long-format exact-zero estimates.
 
-- **Rolling_Phi_Plot_Long** — combined plotting data with the minimum-sample display rule applied.
+-   **Rolling_Phi_Plot_Long** — combined plotting data with the minimum-sample display rule applied.
 
-- **csi_plot_colors** — ordered color palette for all nine series.
+-   **csi_plot_colors** — ordered color palette for all nine series.
 
-- **NaturalCourt_Shading** — Natural Court background-band data.
+-   **NaturalCourt_Shading** — Natural Court background-band data.
 
-- **p_phi_thresholds** — rolling alignment figure without Court-composition shading.
+-   **p_phi_thresholds** — rolling alignment figure without Court-composition shading.
 
-- **p_phi_thresholds_shaded** — corresponding figure with Natural Court composition shading.
+-   **p_phi_thresholds_shaded** — corresponding figure with Natural Court composition shading.
 
 ```{r rolling-alignment-csi-thresholds}
 #| fig-width: 6.27
@@ -2024,7 +2006,7 @@ NaturalCourt_Shading <- NaturalCourt_Descriptives %>%
 
 phi_threshold_scales <- list(
   
-  ggplot2::facet_wrap(~ Alignment_Measure, ncol = 1),
+  ggplot2::facet_wrap(~ Alignment_Measure, ncol = 1, labeller = phi_plot_labeller),
   
   ggplot2::scale_color_manual(
     values = csi_plot_colors, breaks = csi_series_levels, labels =
@@ -2046,7 +2028,7 @@ phi_threshold_scales <- list(
   
   ggplot2::labs(
     title = "Voting patterns by appointing party in Supreme Court cases",
-    x = "Year", y = "Phi coefficient"),
+    x = "Year", y = "Mean coefficient"),
   
   ggplot2::theme_minimal(),
   
@@ -2158,21 +2140,21 @@ Raw absolute phi is shown in the upper panel and margin-normalized phi in the lo
 
 ### Created objects
 
-- **salience_band_levels** — four mutually exclusive CSI salience bands.
+-   **salience_band_levels** — four mutually exclusive CSI salience bands.
 
-- **Rolling_Phi_Bands** — trailing rolling alignment estimates for each band.
+-   **Rolling_Phi_Bands** — trailing rolling alignment estimates for each band.
 
-- **Rolling_Phi_BandGaps** — rolling high-salience-minus-reference gaps.
+-   **Rolling_Phi_BandGaps** — rolling high-salience-minus-reference gaps.
 
-- **Rolling_Phi_BandGaps_Long** — long-format plotting data.
+-   **Rolling_Phi_BandGaps_Long** — long-format plotting data.
 
-- **band_gap_series_levels** — ordered plotting labels for the three non-reference bands.
+-   **band_gap_series_levels** — ordered plotting labels for the three non-reference bands.
 
-- **band_gap_colors** — colors for the three substantive trajectories.
+-   **band_gap_colors** — colors for the three substantive trajectories.
 
-- **p_phi_band_gap** — unshaded salience-gap figure.
+-   **p_phi_band_gap** — unshaded salience-gap figure.
 
-- **p_phi_band_gap_shaded** — corresponding Natural Court-shaded figure.
+-   **p_phi_band_gap_shaded** — corresponding Natural Court-shaded figure.
 
 ```{r rolling-salience-band-gaps}
 #| fig-width: 6.27
@@ -2374,7 +2356,7 @@ band_gap_colors <- c(
 
 phi_band_gap_scales <- list(
   
-  ggplot2::facet_wrap(~ Gap_Measure, ncol = 1),
+  ggplot2::facet_wrap(~ Gap_Measure, ncol = 1, labeller = phi_plot_labeller),
   
   ggplot2::scale_color_manual(
     values = band_gap_colors, breaks = band_gap_series_levels, labels =
@@ -2398,7 +2380,7 @@ phi_band_gap_scales <- list(
   
   ggplot2::labs(
     title = "Salience gaps in appointing-party alignment", x = "Year", y =
-      "Difference from CSI < 2 in phi coefficient"),
+      "Difference from CSI < 2 in \u03C6"),
   
   ggplot2::theme_minimal(),
   
@@ -2512,9 +2494,9 @@ The second table reports the high-minus-low salience gap. To keep the table narr
 
 ### Created objects
 
-- **PrePost_Phi_Table** — reader-facing table of high- and lower-salience alignment levels before and after 2010.
+-   **PrePost_Phi_Table** — reader-facing table of high- and lower-salience alignment levels before and after 2010.
 
-- **PrePost_Gaps_Table** — reader-facing table of pre-2010, post-2010, and change-in-gap estimates for raw phi, normalized phi, and strict appointing-party splits.
+-   **PrePost_Gaps_Table** — reader-facing table of pre-2010, post-2010, and change-in-gap estimates for raw phi, normalized phi, and strict appointing-party splits.
 
 ```{r pre-post-2010-comparison}
 
@@ -2653,383 +2635,299 @@ knitr::kable(
     TRUE, align = c("l", "l", "r", "r", "r"))
 ```
 
-## Estimated Breakpoint in the Salience–Alignment Relationship
+## Estimated Breakpoint in the Salience-Division Relationship
 
 ### Purpose
 
-The following code estimates the Supreme Court term at which the relationship between case salience and appointing-party alignment changes most sharply.
+The breakpoint analysis uses continuous CSI and individual contested cases, with Supreme Court term fixed effects. The principal search covers the entire 1953-2024 period and requires at least five terms in each segment (candidate terms 1958-2020). The breakpoint is the first term of the new slope regime and minimizes residual sum of squares.
 
-The breakpoint search is conducted on the underlying contested-case data rather than on the five-term rolling series. This avoids using overlapping rolling windows to determine the timing of the change.
+The full candidate range (1954-2024) and analyses restricted to cases decided from 1980 and 1990 onwards assess sensitivity to the search window and sample period. A restricted-null wild cluster bootstrap calibrates the maximum F statistic over the candidate search (4,999 draws), with three- and five-term block sensitivities for the principal search. A separate term-resampling bootstrap (1,000 draws) estimates the uncertainty in breakpoint location. An exploratory test of two breaks versus one uses a fitted one-break null and repeats both searches in each bootstrap draw.
 
-For every candidate breakpoint from OT1990 through OT2018, the analysis estimates the relationship between continuous CSI and appointing-party alignment before and after the candidate term while absorbing term-specific differences in the overall level of alignment. The selected breakpoint is the term producing the lowest residual sum of squares.
-
-The principal search uses raw absolute phi. The procedure is repeated independently using margin-normalized phi as a robustness check.
-
-Uncertainty in the location of the breakpoint is estimated using a **term-cluster bootstrap**. Supreme Court terms rather than individual cases are resampled, preserving the within-term dependence structure of the data. The resulting bootstrap distribution provides a 95% interval for the estimated breakpoint.
-
-This data-driven breakpoint is distinct from the theoretically motivated OT2010 division used in the preceding descriptive table. The data-driven estimate can then be compared with the pre-specified OT2010 division.
+The absolute-phi breakpoint is carried into the subsequent salience-measurement diagnostics and sensitivity analysis. Both breakpoint locations and search-adjusted tests are reported separately.
 
 ### Created objects
 
-- **break_candidates** — candidate breakpoint terms searched by the procedure.
-
-- **Breakpoint_Data_Raw** — within-term transformed case-level data for raw absolute phi.
-
-- **Breakpoint_Data_Normalized** — corresponding data for margin-normalized phi.
-
-- **Breakpoint_Search_Raw** — raw-phi breakpoint search results for every candidate term.
-
-- **Breakpoint_Search_Normalized** — normalized-phi breakpoint search results.
-
-- **estimated_break_term** — raw-phi breakpoint carried into later validation analyses.
-
-- **Breakpoint_Bootstrap** — term-cluster bootstrap distribution of estimated breakpoint terms.
-
-- **Breakpoint_Summary** — point estimates, bootstrap intervals, and pre-/post-break CSI slopes.
-
-- **Breakpoint_Table** — publication-facing summary table with reader-friendly column names.
+-   **Breakpoint_Analysis** - point estimates, search-adjusted tests, profiles, location bootstrap, block sensitivities and exploratory two-break test.
+-   **Breakpoint_Summary** - principal breakpoint results for both outcomes.
+-   **Breakpoint_Bootstrap** - 1,000 term-resampling estimates.
+-   **estimated_break_term** - absolute-phi breakpoint used in subsequent analyses.
+-   **Breakpoint_Search_Raw** and **Breakpoint_Search_Normalized** - principal case-level RSS profiles.
 
 ```{r estimated-breakpoint}
 
-# --- Estimated breakpoint in the salience-alignment relationship -------------
+# --- Breakpoint functions ----------------------------------------------------
 
-# ---------------------------------------------------------------------------
-# Breakpoint-search parameters
-#
-# The candidate range is intentionally broader than OT2010 so that the
-# data-driven search is not mechanically constrained to reproduce the
-# theoretically motivated breakpoint.
-# ---------------------------------------------------------------------------
-
-break_search_start <- 1990L
-
-break_search_end <- 2018L
-
-break_candidates <- seq.int(break_search_start, break_search_end)
-
-# ---------------------------------------------------------------------------
-# Number of term-cluster bootstrap replications
-# ---------------------------------------------------------------------------
-
-break_boot_reps <- 1000L
-
-# ---------------------------------------------------------------------------
-# Prepare data for breakpoint estimation
-#
-# The transformation below removes the mean of both CSI and the outcome
-# separately within each Supreme Court term.
-#
-# This is algebraically equivalent to including a fixed effect for every
-# Supreme Court term in the breakpoint regression.
-#
-# The resulting breakpoint therefore concerns a change in the relationship
-# between salience and appointing-party alignment rather than merely a change
-# in the overall level of Court polarization over time.
-# ---------------------------------------------------------------------------
-
-prepare_breakpoint_data <- function(
-    data, outcome) {
-  
-  data %>%
-    dplyr::filter(!is.na(term), !is.na(csi), !is.na(.data[[outcome]])) %>%
-    dplyr::group_by(term) %>% dplyr::mutate(
-      
-      CSI_Within = csi - mean(csi, na.rm = TRUE),
-      
-      Outcome_Within = .data[[outcome]] -
-        mean(.data[[outcome]], na.rm = TRUE)) %>% dplyr::ungroup() %>%
-    dplyr::filter(is.finite(CSI_Within), is.finite(Outcome_Within))
+bp_term_sums <- function(dat, outcome, terms = NULL) {
+  vars <- c("term", "csi", outcome)
+  stopifnot(all(vars %in% names(dat)))
+  d <- dat[complete.cases(dat[, vars]) & is.finite(dat$csi) &
+             is.finite(dat[[outcome]]), vars]
+  if (!is.null(terms)) d <- d[d$term %in% terms, ]
+  d$term <- as.integer(d$term)
+  d$x <- d$csi - ave(d$csi, d$term, FUN = mean)
+  d$y <- d[[outcome]] - ave(d[[outcome]], d$term, FUN = mean)
+  s <- aggregate(cbind(xx = d$x^2, xy = d$x*d$y, yy = d$y^2,
+                        n = rep(1, nrow(d))), list(term = d$term), sum)
+  s[order(s$term), ]
 }
 
-Breakpoint_Data_Raw <- prepare_breakpoint_data(
-  SCOTUS_Contested, "phi_abs")
+# Sufficient statistics for an OLS regression through the origin after
+# within-term demeaning: sum(x^2), sum(x*y), sum(y^2), and N by term.
+bp_profile <- function(s, candidates) {
+  n <- sum(s$n); g <- nrow(s)
+  x <- s$xx; z <- s$xy; y <- s$yy
+  rss0 <- max(0, sum(y) - sum(z)^2/sum(x))
+  # With term FE there are g intercepts and two slopes under the alternative.
+  df1 <- n - g - 2
+  stopifnot(df1 > 0, sum(x) > 0)
+  idx <- match(candidates, s$term)
+  stopifnot(!anyNA(idx), all(idx > 1L), all(idx <= g))
+  xx_pre <- cumsum(x)[idx-1L]; xx_post <- sum(x)-xx_pre
+  xy_pre <- cumsum(z)[idx-1L]; xy_post <- sum(z)-xy_pre
+  pre <- xy_pre/xx_pre; post <- xy_post/xx_post
+  rss <- pmax(0, sum(y)-xy_pre^2/xx_pre-xy_post^2/xx_post)
+  gain <- pmax(0, rss0-rss)
+  f <- ifelse(rss > 0 & xx_pre > 0 & xx_post > 0, gain/(rss/df1), NA_real_)
+  data.frame(Break_Term=candidates, N_Pre=cumsum(s$n)[idx-1L],
+             N_Post=n-cumsum(s$n)[idx-1L], Terms_Pre=idx-1L,
+             Terms_Post=g-idx+1L, RSS=rss, Delta_RSS=rss-min(rss),
+             Pre_CSI_Slope=pre, Post_CSI_Slope=post, Slope_Change=post-pre,
+             F=f, RSS_Null=rss0, df_Residual=df1)
+}
 
-Breakpoint_Data_Normalized <- prepare_breakpoint_data(
-  SCOTUS_Contested, "phi_normalized")
+bp_candidates <- function(s, min_terms = 5L, lower = -Inf, upper = Inf) {
+  idx <- seq_len(nrow(s))
+  # Each regime must contain at least min_terms observed terms, with CSI variation.
+  xpre <- c(0, cumsum(s$xx))[-(nrow(s)+1L)]
+  s$term[idx-1L >= min_terms & nrow(s)-idx+1L >= min_terms &
+           (s$term >= lower) & (s$term <= upper) &
+           xpre > 0 & sum(s$xx)-xpre > 0]
+}
 
-# ---------------------------------------------------------------------------
-# Restrict raw and normalized analyses to the same set of Supreme Court terms
-#
-# This keeps the timing comparison between the two outcome measures directly
-# comparable.
-# ---------------------------------------------------------------------------
-
-common_break_terms <- intersect(
-  unique(Breakpoint_Data_Raw$term),
-  unique(Breakpoint_Data_Normalized$term)) %>% sort()
-
-Breakpoint_Data_Raw <- Breakpoint_Data_Raw %>%
-  dplyr::filter(term %in% common_break_terms)
-
-Breakpoint_Data_Normalized <- Breakpoint_Data_Normalized %>%
-  dplyr::filter(term %in% common_break_terms)
-
-# ---------------------------------------------------------------------------
-# Breakpoint-search function
-#
-# For every candidate term b:
-#
-#   Pre-break CSI slope
-#       = relationship between CSI and alignment before b
-#
-#   Slope change
-#       = change in the CSI relationship beginning in b
-#
-#   Post-break CSI slope
-#       = pre-break slope + slope change
-#
-# The best breakpoint is the candidate producing the smallest residual
-# sum of squares.
-# ---------------------------------------------------------------------------
-
-search_breakpoint <- function(
-    data, candidates, weights = NULL) {
-  
-  if (
-    is.null(weights)) {
-    
-    weights <- rep(1, nrow(data))
+# Restricted-null model: one CSI slope, plus the same term fixed effects.
+# Draw one Rademacher sign per Supreme Court term (all cases in the term
+# share a sign). block_length > 1 groups adjacent terms for a sensitivity
+# analysis, with a randomized starting boundary. This is not a guarantee
+# of validity under arbitrary serial dependence.
+bp_wild_supf <- function(s, candidates, B = 4999L, seed = 20261226L,
+                         block_length = 1L) {
+  stopifnot(length(candidates) > 0, B > 0, block_length >= 1)
+  prof <- bp_profile(s, candidates)
+  obs <- max(prof$F, na.rm = TRUE)
+  beta0 <- sum(s$xy)/sum(s$xx)
+  xe <- s$xy-beta0*s$xx
+  ee <- pmax(0, s$yy-2*beta0*s$xy+beta0^2*s$xx)
+  set.seed(seed)
+  boot <- numeric(B)
+  for (j in seq_len(B)) {
+    offset <- if (block_length == 1L) 0L else sample.int(block_length, 1L)-1L
+    blocks <- (seq_len(nrow(s))-1L+offset) %/% block_length
+    w <- sample(c(-1,1), length(unique(blocks)), replace=TRUE)[match(blocks,unique(blocks))]
+    ss <- s
+    ss$xy <- beta0*s$xx+w*xe
+    ss$yy <- beta0^2*s$xx+2*beta0*w*xe+ee
+    boot[j] <- max(bp_profile(ss, candidates)$F, na.rm = TRUE)
   }
-  
-  search_results <- purrr::map_dfr(
-    candidates, function(b) {
-      
-      d <- data %>% dplyr::mutate(
-          
-          Post_Break = as.integer(term >= b),
-          
-          CSI_Post = CSI_Within * Post_Break)
-      
-      fit <- stats::lm(
-        Outcome_Within ~ 0 + CSI_Within + CSI_Post, data = d, weights =
-          weights)
-      
-      coefficients <- stats::coef(fit)
-      
-      pre_slope <- unname(coefficients["CSI_Within"])
-      
-      slope_change <- unname(coefficients["CSI_Post"])
-      
-      post_slope <- pre_slope + slope_change
-      
-      rss <- sum(weights * stats::residuals(fit)^2, na.rm = TRUE)
-      
-      tibble::tibble(
-        
-        Break_Term = b,
-        
-        RSS = rss,
-        
-        Pre_CSI_Slope = pre_slope,
-        
-        Slope_Change = slope_change,
-        
-        Post_CSI_Slope = post_slope)
-    })
-  
-  search_results %>%
-    dplyr::mutate(Delta_RSS = RSS - min(RSS, na.rm = TRUE)) %>%
-    dplyr::arrange(Break_Term)
+  stopifnot(all(is.finite(boot)), is.finite(obs))
+  list(statistic=obs, p=(1+sum(boot>=obs))/(B+1),
+       critical95=unname(quantile(boot,.95)), B=B,
+       observed_profile=prof, bootstrap=boot)
 }
 
-# ---------------------------------------------------------------------------
-# Primary breakpoint searches
-# ---------------------------------------------------------------------------
 
-Breakpoint_Search_Raw <- search_breakpoint(
-  Breakpoint_Data_Raw, break_candidates)
-
-Breakpoint_Search_Normalized <- search_breakpoint(
-  Breakpoint_Data_Normalized, break_candidates)
-
-# ---------------------------------------------------------------------------
-# Identify the best-fitting breakpoint
-#
-# If two candidates were ever exactly tied, the earlier term would be
-# selected. Exact ties are unlikely in practice.
-# ---------------------------------------------------------------------------
-
-Breakpoint_Best_Raw <- Breakpoint_Search_Raw %>%
-  dplyr::arrange(RSS, Break_Term) %>% dplyr::slice(1)
-
-Breakpoint_Best_Normalized <- Breakpoint_Search_Normalized %>%
-  dplyr::arrange(RSS, Break_Term) %>% dplyr::slice(1)
-
-estimated_break_term <- as.integer(
-  Breakpoint_Best_Raw$Break_Term[[1]])
-
-# ---------------------------------------------------------------------------
-# Term-cluster bootstrap
-# ---------------------------------------------------------------------------
-
-set.seed(20260908)
-
-Breakpoint_Bootstrap <- purrr::map_dfr(
-  seq_len(break_boot_reps), function(r) {
-    
-    sampled_terms <- sample(
-      common_break_terms, size = length(common_break_terms), replace =
-        TRUE)
-    
-    term_frequency <- table(
-      factor(sampled_terms, levels = common_break_terms))
-    
-    term_weights <- stats::setNames(
-      as.numeric(term_frequency), as.character(common_break_terms))
-    
-    raw_weights <- unname(
-      term_weights[
-        as.character(Breakpoint_Data_Raw$term)])
-    
-    normalized_weights <- unname(
-      term_weights[
-        as.character(Breakpoint_Data_Normalized$term)])
-    
-    raw_search <- search_breakpoint(
-      Breakpoint_Data_Raw, break_candidates, weights = raw_weights)
-    
-    normalized_search <- search_breakpoint(
-      Breakpoint_Data_Normalized, break_candidates, weights =
-        normalized_weights)
-    
-    raw_break <- raw_search %>% dplyr::arrange(RSS, Break_Term) %>%
-      dplyr::slice(1) %>% dplyr::pull(Break_Term)
-    
-    normalized_break <- normalized_search %>%
-      dplyr::arrange(RSS, Break_Term) %>% dplyr::slice(1) %>%
-      dplyr::pull(Break_Term)
-    
-    tibble::tibble(
-      
-      Replicate = r,
-      
-      Raw_Break = raw_break,
-      
-      Normalized_Break = normalized_break)
-  })
-
-# ---------------------------------------------------------------------------
-# Helper for discrete bootstrap confidence intervals
-# ---------------------------------------------------------------------------
-
-breakpoint_interval <- function(
-    x) {
-  
-  c(
-    Lower = as.integer(
-        stats::quantile(x, probs = 0.025, type = 1, na.rm = TRUE)),
-    
-    Median = as.integer(stats::median(x, na.rm = TRUE)),
-    
-    Upper = as.integer(
-        stats::quantile(x, probs = 0.975, type = 1, na.rm = TRUE)))
+bp_second_break_test <- function(s, min_terms=5L, B=4999L, seed=20261226L,
+                                 block_length=1L) {
+  g <- nrow(s); n <- sum(s$n)
+  stopifnot(g>=3L*min_terms, n-g-3>0, B>0)
+  first <- seq.int(min_terms+1L,g-min_terms+1L)
+  pairs <- as.matrix(expand.grid(i=first,j=first))
+  pairs <- pairs[pairs[,2]-pairs[,1]>=min_terms,,drop=FALSE]
+  i <- pairs[,1]; j <- pairs[,2]
+  cx <- c(0,cumsum(s$xx))
+  xp1 <- cx[first]; xp2 <- sum(s$xx)-xp1
+  x1 <- cx[i]; x2 <- cx[j]-cx[i]; x3 <- sum(s$xx)-cx[j]
+  stopifnot(all(xp1>0),all(xp2>0),all(x1>0),all(x2>0),all(x3>0))
+  evaluate <- function(xy,yy) {
+    cz <- c(0,cumsum(xy)); zy <- sum(xy); y <- sum(yy)
+    gain1 <- cz[first]^2/xp1+(zy-cz[first])^2/xp2
+    gain2 <- cz[i]^2/x1+(cz[j]-cz[i])^2/x2+(zy-cz[j])^2/x3
+    k1<-which.max(gain1); k2<-which.max(gain2)
+    rss1<-y-gain1[k1]; rss2<-y-gain2[k2]
+    list(F=max(0,rss1-rss2)/(rss2/(n-g-3)),rss1=rss1,rss2=rss2,
+         one=s$term[first[k1]],two=s$term[c(i[k2],j[k2])],
+         beta1=cz[first[k1]]/xp1[k1],beta2=(zy-cz[first[k1]])/xp2[k1])
+  }
+  observed<-evaluate(s$xy,s$yy)
+  beta<-ifelse(s$term<observed$one,observed$beta1,observed$beta2)
+  xe<-s$xy-beta*s$xx
+  ee<-pmax(0,s$yy-2*beta*s$xy+beta^2*s$xx)
+  set.seed(seed)
+  sim<-numeric(B)
+  for (b in seq_len(B)) {
+    offset<-if(block_length==1L) 0L else sample.int(block_length,1L)-1L
+    blocks<-(seq_len(g)-1L+offset)%/%block_length
+    w<-sample(c(-1,1),length(unique(blocks)),replace=TRUE)[match(blocks,unique(blocks))]
+    sim[b]<-evaluate(beta*s$xx+w*xe,beta^2*s$xx+2*beta*w*xe+ee)$F
+  }
+  stopifnot(all(is.finite(sim)))
+  data.frame(Best_One_Break=observed$one,Best_Two_Break_1=observed$two[1],
+             Best_Two_Break_2=observed$two[2],RSS_One=observed$rss1,RSS_Two=observed$rss2,
+             Sup_F=observed$F,Bootstrap_P=(1+sum(sim>=observed$F))/(B+1),B=B,
+             Block_Length=block_length,Min_Terms=min_terms)
 }
 
-raw_break_interval <- breakpoint_interval(Breakpoint_Bootstrap$Raw_Break)
+# Bootstrap breakpoint locations by resampling complete terms. Resampling
+# weights retain their original calendar positions in each candidate search.
+bp_weighted_location <- function(s, candidates, weights) {
+  idx <- match(candidates, s$term) - 1L
+  x <- s$xx * weights
+  z <- s$xy * weights
+  xx_pre <- cumsum(x)[idx]
+  xx_post <- sum(x) - xx_pre
+  xy_pre <- cumsum(z)[idx]
+  xy_post <- sum(z) - xy_pre
+  valid <- xx_pre > 1e-10 * max(1, sum(x)) &
+    xx_post > 1e-10 * max(1, sum(x))
+  if (!any(valid)) return(NA_integer_)
+  # The total weighted outcome sum of squares is constant across candidates.
+  gain <- rep(-Inf, length(candidates))
+  gain[valid] <- xy_pre[valid]^2 / xx_pre[valid] +
+    xy_post[valid]^2 / xx_post[valid]
+  as.integer(candidates[which.max(gain)])
+}
 
-normalized_break_interval <- breakpoint_interval(
-  Breakpoint_Bootstrap$Normalized_Break)
+# Point estimates, search-adjusted significance, bootstrap location intervals
+# and exploratory evidence for a second breakpoint.
+run_breakpoint_analysis <- function(dat, B = 4999L, location_B = 1000L,
+                                    seed = 20261226L,
+                                    location_seed = 20260908L) {
+  outcomes <- c("phi_abs", "phi_normalized")
+  common_terms <- Reduce(intersect,
+    lapply(outcomes, function(o) bp_term_sums(dat, o)$term))
+  stopifnot(identical(sort(as.integer(common_terms)), 1953:2024))
+  sums <- setNames(lapply(outcomes, function(o)
+    bp_term_sums(dat, o, common_terms)), outcomes)
+  specs <- data.frame(
+    Search = c("Full period (minimum five terms)", "Full period (unrestricted)",
+               "1980-2024 (minimum five terms)", "1990-2024 (minimum five terms)"),
+    Start = c(1953L, 1953L, 1980L, 1990L),
+    Min_Terms = c(5L, 1L, 5L, 5L))
+  primary_name <- specs$Search[1L]
+  summaries <- profiles <- block_results <- second_results <- list()
+  for (o in outcomes) {
+    for (j in seq_len(nrow(specs))) {
+      s <- sums[[o]][sums[[o]]$term >= specs$Start[j], ]
+      candidates <- bp_candidates(s, min_terms = specs$Min_Terms[j])
+      fit <- bp_wild_supf(s, candidates, B = B, seed = seed)
+      p <- fit$observed_profile
+      best <- p[which.min(p$RSS), ]
+      key <- paste(o, j, sep = "_")
+      summaries[[key]] <- data.frame(
+        Outcome = o, Search = specs$Search[j], N = sum(s$n),
+        Terms = nrow(s), First_Candidate = min(candidates),
+        Last_Candidate = max(candidates), Break_Term = best$Break_Term,
+        Pre_CSI_Slope = best$Pre_CSI_Slope, Post_CSI_Slope = best$Post_CSI_Slope,
+        Slope_Change = best$Slope_Change, Sup_F = fit$statistic,
+        Bootstrap_P = fit$p, B = B)
+      profiles[[key]] <- cbind(Outcome = o, Search = specs$Search[j], p)
+      if (j == 1L) {
+        for (bl in c(3L, 5L)) {
+          block_fit <- bp_wild_supf(s, candidates, B = B, seed = seed,
+                                    block_length = bl)
+          block_results[[paste(o, bl)]] <- data.frame(
+            Outcome = o, Block_Length = bl, Sup_F = block_fit$statistic,
+            Bootstrap_P = block_fit$p, B = B)
+        }
+        second_results[[o]] <- cbind(Outcome = o,
+          bp_second_break_test(s, min_terms = 5L, B = B, seed = seed))
+      }
+    }
+  }
+  summary <- do.call(rbind, summaries)
+  profile <- do.call(rbind, profiles)
+  block <- do.call(rbind, block_results)
+  second <- do.call(rbind, second_results)
 
-# ---------------------------------------------------------------------------
-# Summarize breakpoint estimates
-# ---------------------------------------------------------------------------
+  # Use the same cluster resamples for both outcome measures.
+  candidates <- bp_candidates(sums[[1L]], min_terms = 5L)
+  stopifnot(identical(candidates, bp_candidates(sums[[2L]], min_terms = 5L)))
+  g <- length(common_terms)
+  set.seed(location_seed)
+  locations <- vapply(seq_len(location_B), function(i) {
+    w <- tabulate(sample.int(g, size = g, replace = TRUE), nbins = g)
+    vapply(sums, bp_weighted_location, integer(1L),
+           candidates = candidates, weights = w)
+  }, integer(length(outcomes)))
+  stopifnot(!anyNA(locations))
+  rownames(locations) <- outcomes
+  boot <- data.frame(Replicate = seq_len(location_B),
+                     Raw_Break = locations[1L, ],
+                     Normalized_Break = locations[2L, ])
+  intervals <- t(apply(locations, 1L, quantile,
+                      probs = c(.025, .5, .975), type = 1L))
+  primary <- summary[summary$Search == primary_name, ]
+  primary$CI_Lower <- intervals[primary$Outcome, 1L]
+  primary$Bootstrap_Median <- intervals[primary$Outcome, 2L]
+  primary$CI_Upper <- intervals[primary$Outcome, 3L]
+  rownames(primary) <- rownames(summary) <- rownames(profile) <- NULL
+  rownames(block) <- rownames(second) <- NULL
+  list(primary = primary, summary = summary, profiles = profile,
+       location_bootstrap = boot, block = block, second_break = second,
+       candidates = candidates)
+}
 
-Breakpoint_Summary <- dplyr::bind_rows(
-  
-  tibble::tibble(
-    
-    Measure = "Mean absolute phi",
-    
-    Estimated_Break = Breakpoint_Best_Raw$Break_Term,
-    
-    Bootstrap_Median = raw_break_interval[
-        "Median"],
-    
-    CI_Lower = raw_break_interval[
-        "Lower"],
-    
-    CI_Upper = raw_break_interval[
-        "Upper"],
-    
-    Pre_CSI_Slope = Breakpoint_Best_Raw$Pre_CSI_Slope,
-    
-    Post_CSI_Slope = Breakpoint_Best_Raw$Post_CSI_Slope,
-    
-    Slope_Change = Breakpoint_Best_Raw$Slope_Change),
-  
-  tibble::tibble(
-    
-    Measure = "Margin-normalized phi",
-    
-    Estimated_Break = Breakpoint_Best_Normalized$Break_Term,
-    
-    Bootstrap_Median = normalized_break_interval[
-        "Median"],
-    
-    CI_Lower = normalized_break_interval[
-        "Lower"],
-    
-    CI_Upper = normalized_break_interval[
-        "Upper"],
-    
-    Pre_CSI_Slope = Breakpoint_Best_Normalized$Pre_CSI_Slope,
-    
-    Post_CSI_Slope = Breakpoint_Best_Normalized$Post_CSI_Slope,
-    
-    Slope_Change = Breakpoint_Best_Normalized$Slope_Change))
+# --- Estimate the breakpoints and search-adjusted tests ----------------------
 
-# ---------------------------------------------------------------------------
-# Publication-facing breakpoint table
-# ---------------------------------------------------------------------------
+Breakpoint_Analysis <- run_breakpoint_analysis(
+  SCOTUS_Contested, B = 4999L, location_B = 1000L)
+
+Breakpoint_Summary <- Breakpoint_Analysis$primary
+Breakpoint_Bootstrap <- Breakpoint_Analysis$location_bootstrap
+break_candidates <- Breakpoint_Analysis$candidates
+
+Breakpoint_Search_Raw <- subset(Breakpoint_Analysis$profiles,
+  Search == "Full period (minimum five terms)" & Outcome == "phi_abs")
+Breakpoint_Search_Normalized <- subset(Breakpoint_Analysis$profiles,
+  Search == "Full period (minimum five terms)" & Outcome == "phi_normalized")
+
+estimated_break_term <- as.integer(Breakpoint_Summary$Break_Term[
+  Breakpoint_Summary$Outcome == "phi_abs"])
+
+breakpoint_outcome_labels <- c(
+  phi_abs = "Absolute phi", phi_normalized = "Margin-normalized phi")
 
 Breakpoint_Table <- Breakpoint_Summary %>% dplyr::transmute(
-    
-    Measure,
-    
-    `Estimated break` = paste0("OT", Estimated_Break),
-    
-    `Bootstrap median` = paste0("OT", Bootstrap_Median),
-    
-    `95% bootstrap interval` = paste0("OT", CI_Lower, "-OT", CI_Upper),
-    
-    `Pre-break CSI slope` = round(Pre_CSI_Slope, 3),
-    
-    `Post-break CSI slope` = round(Post_CSI_Slope, 3),
-    
-    `Slope change` = round(Slope_Change, 3))
+  Measure = unname(breakpoint_outcome_labels[Outcome]),
+  `Estimated break` = paste0("OT", Break_Term),
+  `Bootstrap median` = paste0("OT", Bootstrap_Median),
+  `95% bootstrap interval` = paste0("OT", CI_Lower, "-OT", CI_Upper),
+  `Pre-break CSI slope` = round(Pre_CSI_Slope, 3),
+  `Post-break CSI slope` = round(Post_CSI_Slope, 3),
+  `Slope change` = round(Slope_Change, 3))
 
-knitr::kable(
-  Breakpoint_Table, caption =
-    paste0(
-      "Estimated breakpoint in the relationship between case salience ",
-      "and appointing-party alignment"
-),
-  booktabs = TRUE, align = c("l", "l", "l", "l", "r", "r", "r"))
-
-# ---------------------------------------------------------------------------
-# Five best-fitting candidate terms
-# ---------------------------------------------------------------------------
+knitr::kable(Breakpoint_Table,
+  caption = "Estimated breakpoint in the relationship between case salience and appointment-party division",
+  booktabs = TRUE)
 
 Breakpoint_TopCandidates <- dplyr::bind_rows(
-  
-  Breakpoint_Search_Raw %>% dplyr::arrange(RSS) %>%
-    dplyr::slice_head(n = 5) %>%
-    dplyr::mutate(Measure = "Mean absolute phi"),
-  
-  Breakpoint_Search_Normalized %>% dplyr::arrange(RSS) %>%
-    dplyr::slice_head(n = 5) %>%
-    dplyr::mutate(Measure = "Margin-normalized phi")) %>%
-  dplyr::transmute(
-    
-    Measure,
-    
-    Term = paste0("OT", Break_Term),
-    
-    `Difference from minimum RSS` = round(Delta_RSS, 4))
+  dplyr::slice_min(Breakpoint_Search_Raw, RSS, n = 5, with_ties = FALSE),
+  dplyr::slice_min(Breakpoint_Search_Normalized, RSS, n = 5, with_ties = FALSE)
+) %>% dplyr::transmute(
+  Measure = unname(breakpoint_outcome_labels[Outcome]),
+  Term = paste0("OT", Break_Term),
+  `Difference from minimum RSS` = round(Delta_RSS, 4))
 
-knitr::kable(
-  Breakpoint_TopCandidates, caption =
-    "Best-fitting candidate breakpoint terms", booktabs = TRUE)
+knitr::kable(Breakpoint_TopCandidates,
+  caption = "Five best-fitting candidate breakpoint terms in the principal search",
+  booktabs = TRUE)
+
+# Unrounded estimates and bootstrap draws for replication and the supplement.
+for (nm in c("primary", "summary", "profiles", "block", "second_break")) {
+  utils::write.csv(Breakpoint_Analysis[[nm]],
+    file.path(table_dir, paste0("breakpoint_", nm, ".csv")), row.names = FALSE)
+}
+utils::write.csv(Breakpoint_Bootstrap,
+  file.path(analysis_dir, "breakpoint_location_bootstrap.csv"), row.names = FALSE)
 ```
 
 # Salience Gap by Natural Court
@@ -3042,11 +2940,11 @@ The analysis uses the same salience-band structure as the rolling salience-gap a
 
 For every Natural Court, the code calculates the difference between each higher-salience band and the CSI \< 2 reference group in:
 
-- raw absolute phi;
+-   raw absolute phi;
 
-- margin-normalized phi;
+-   margin-normalized phi;
 
-- strict appointing-party split rate.
+-   strict appointing-party split rate.
 
 Raw and margin-normalized phi are displayed in vertically stacked panels. Estimates are displayed only when both the reference and comparison groups contain at least five contested cases. The underlying estimates are retained regardless of sample size.
 
@@ -3054,15 +2952,15 @@ Natural Courts make it possible to compare the emerging salience gap with change
 
 ### Created objects
 
-- **NaturalCourt_Salience** — appointing-party alignment statistics by Natural Court and salience band.
+-   **NaturalCourt_Salience** — appointing-party alignment statistics by Natural Court and salience band.
 
-- **NaturalCourt_Salience_Gaps** — differences from the CSI \< 2 reference group by Natural Court.
+-   **NaturalCourt_Salience_Gaps** — differences from the CSI \< 2 reference group by Natural Court.
 
-- **NaturalCourt_Salience_Gaps_Long** — long-format raw and normalized gap data used for plotting.
+-   **NaturalCourt_Salience_Gaps_Long** — long-format raw and normalized gap data used for plotting.
 
-- **NaturalCourt_Salience_Gaps_Table** — reader-facing Natural Court gap table retained for possible appendix use but not automatically printed.
+-   **NaturalCourt_Salience_Gaps_Table** — reader-facing Natural Court gap table retained for possible appendix use but not automatically printed.
 
-- **p_natural_court_gaps** — vertically faceted figure showing raw and normalized salience gaps across successive Natural Courts.
+-   **p_natural_court_gaps** — vertically faceted figure showing raw and normalized salience gaps across successive Natural Courts.
 
 ```{r natural-court-salience-gaps}
 #| fig-width: 6.27
@@ -3308,7 +3206,7 @@ p_natural_court_gaps <- ggplot2::ggplot() +
     ggplot2::aes(x = Court_Index, y = Gap_Value_Plot, color = Series),
     size = 1.5, alpha = 0.97, na.rm = TRUE) +
   
-  ggplot2::facet_wrap(~ Gap_Measure, ncol = 1) +
+  ggplot2::facet_wrap(~ Gap_Measure, ncol = 1, labeller = phi_plot_labeller) +
   
   ggplot2::scale_color_manual(
     values = natural_court_gap_colors,
@@ -3321,7 +3219,7 @@ p_natural_court_gaps <- ggplot2::ggplot() +
   
   ggplot2::labs(
     title = "Salience gaps across Supreme Court compositions", x = NULL, y =
-      "Difference from CSI < 2 in phi coefficient") +
+      "Difference from CSI < 2 in \u03C6") +
   
   ggplot2::theme_minimal() +
   
@@ -3376,15 +3274,15 @@ A diagnostic observation is retained for the rolling window ending in OT2024. Th
 
 ### Created objects
 
-- **Rolling_Strict_Thresholds** — plotting dataset containing trailing strict-split proportions for CSI thresholds 3–7.
+-   **Rolling_Strict_Thresholds** — plotting dataset containing trailing strict-split proportions for CSI thresholds 3–7.
 
-- **p_strict_thresholds** — unshaded rolling strict-split figure.
+-   **p_strict_thresholds** — unshaded rolling strict-split figure.
 
-- **p_strict_thresholds_shaded** — corresponding figure with Natural Court composition shading.
+-   **p_strict_thresholds_shaded** — corresponding figure with Natural Court composition shading.
 
-- **Modern_Strict_Split_Check** — diagnostic observation for CSI \>= 5 during OT2020–OT2024.
+-   **Modern_Strict_Split_Check** — diagnostic observation for CSI \>= 5 during OT2020–OT2024.
 
-- **Modern_Strict_Split_Check_Table** — reader-facing version of that diagnostic.
+-   **Modern_Strict_Split_Check_Table** — reader-facing version of that diagnostic.
 
 ```{r rolling-strict-party-splits}
 #| fig-width: 6.27
@@ -3616,11 +3514,11 @@ This distinguishes two outcomes: One, whether salience is associated with substa
 
 ### Created objects
 
-- **Vote_Division_Data** — complete CSI case universe with salience-band and vote-division indicators.
+-   **Vote_Division_Data** — complete CSI case universe with salience-band and vote-division indicators.
 
-- **Vote_Division_By_Salience** — descriptive vote-division rates by salience band.
+-   **Vote_Division_By_Salience** — descriptive vote-division rates by salience band.
 
-- **Vote_Division_Table** — publication-facing table of vote-division patterns.
+-   **Vote_Division_Table** — publication-facing table of vote-division patterns.
 
 ```{r vote-division-by-salience}
 
@@ -3715,27 +3613,27 @@ The model uses CSI as a continuous predictor, includes October Term fixed effect
 
 ### Created objects
 
-- `Contested_Model_Data` — data used in the CSI regression model, including the binary contested-case indicator.
+-   `Contested_Model_Data` — data used in the CSI regression model, including the binary contested-case indicator.
 
-- `Contested_CSI_Model` — regression of contested-case status on CSI with October Term fixed effects.
+-   `Contested_CSI_Model` — regression of contested-case status on CSI with October Term fixed effects.
 
-- `Contested_CSI_VCov` — term-clustered variance-covariance matrix.
+-   `Contested_CSI_VCov` — term-clustered variance-covariance matrix.
 
-- `Contested_CSI_Result` — regression results with clustered standard errors.
+-   `Contested_CSI_Result` — regression results with clustered standard errors.
 
-- `Contested_CSI_Estimate` — estimated CSI coefficient.
+-   `Contested_CSI_Estimate` — estimated CSI coefficient.
 
-- `Contested_CSI_SE` — clustered standard error for the CSI coefficient.
+-   `Contested_CSI_SE` — clustered standard error for the CSI coefficient.
 
-- `Contested_CSI_P` — p-value for the CSI coefficient.
+-   `Contested_CSI_P` — p-value for the CSI coefficient.
 
-- `Contested_CSI_Lower` and `Contested_CSI_Upper` — lower and upper bounds of the 95% confidence interval.
+-   `Contested_CSI_Lower` and `Contested_CSI_Upper` — lower and upper bounds of the 95% confidence interval.
 
-- `Contested_CSI_Table` — publication-facing regression table.
+-   `Contested_CSI_Table` — publication-facing regression table.
 
-- `Contested_CSI_Fit` — full and incremental R-squared for the contested-decision regressions.
+-   `Contested_CSI_Fit` — full and incremental R-squared for the contested-decision regressions.
 
-- `Contested_CSI_Fit_Table` — compact companion model-fit table.
+-   `Contested_CSI_Fit_Table` — compact companion model-fit table.
 
 ```{r contested-case-regressions}
 
@@ -4045,33 +3943,7 @@ knitr::kable(
 
 ### Purpose
 
-The following code evaluates how sharply the previously estimated breakpoint in the salience–alignment relationship is identified.
-
-First, the candidate breakpoint range is widened from OT1990–OT2018 to **OT1980–OT2018**.The wider range checks whether the earlier normalized-phi interval was constrained by the OT1990 lower bound.
-
-The code then plots the complete residual-sum-of-squares profile across candidate terms. A narrow RSS minimum indicates a more precisely located breakpoint; a flatter profile indicates greater timing uncertainty.
-
-A second term-cluster bootstrap is conducted using the wider candidate range. The frequency with which each candidate term is selected is displayed directly. The diagnostics show whether the breakpoint is concentrated around a narrow group of terms or is weakly identified.
-
-### Created objects
-
-- **break_candidates_wide** — widened OT1980–OT2018 breakpoint-search range.
-
-- **Breakpoint_Search_Raw_Wide** — widened raw-phi breakpoint profile.
-
-- **Breakpoint_Search_Normalized_Wide** — widened normalized-phi breakpoint profile.
-
-- **Breakpoint_Best_Wide** — best-fitting widened breakpoint for each outcome.
-
-- **Breakpoint_Bootstrap_Wide** — term-cluster bootstrap estimates using the widened search range.
-
-- **Breakpoint_Bootstrap_Frequency** — frequency with which each candidate term is selected.
-
-- **Breakpoint_Diagnostic_Summary** — publication-facing comparison of original and widened breakpoint estimates.
-
-- **p_breakpoint_profile** — complete RSS-profile diagnostic.
-
-- **p_breakpoint_bootstrap** — bootstrap breakpoint-frequency diagnostic.
+The complete RSS profile and the distribution of bootstrap-selected terms describe the precision of the principal breakpoint estimates. The tables report the search-adjusted significance tests, alternative search ranges and sample periods, block sensitivities and the exploratory test of a second breakpoint.
 
 ```{r breakpoint-diagnostics}
 #| fig-width: 6.27
@@ -4079,68 +3951,43 @@ A second term-cluster bootstrap is conducted using the wider candidate range. Th
 #| fig-align: center
 #| out-width: "100%"
 
-# --- Breakpoint diagnostics --------------------------------------------------
+Breakpoint_Diagnostic_Table <- Breakpoint_Analysis$summary %>%
+  dplyr::transmute(
+    Measure = unname(breakpoint_outcome_labels[Outcome]),
+    Search, Cases = N,
+    `Candidate range` = paste(First_Candidate, Last_Candidate, sep = "-"),
+    Break = Break_Term, `Sup-F` = round(Sup_F, 2),
+    `Bootstrap p` = formatC(Bootstrap_P, format = "f", digits = 4))
+knitr::kable(Breakpoint_Diagnostic_Table,
+  caption = "Breakpoint estimates and wild-cluster bootstrap tests across search specifications",
+  booktabs = TRUE)
 
-# ---------------------------------------------------------------------------
-# Wider candidate range
-#
-# The original search used OT1990-OT2018.
-#
-# The widened search tests whether the normalized result was being constrained
-# by the lower boundary of that range.
-# ---------------------------------------------------------------------------
+Breakpoint_Block_Table <- Breakpoint_Analysis$block %>% dplyr::transmute(
+  Measure = unname(breakpoint_outcome_labels[Outcome]),
+  `Block length (terms)` = Block_Length,
+  `Sup-F` = round(Sup_F, 2),
+  `Bootstrap p` = formatC(Bootstrap_P, format = "f", digits = 4))
+knitr::kable(Breakpoint_Block_Table,
+  caption = "Block-bootstrap sensitivity of the principal search", booktabs = TRUE)
 
-break_candidates_wide <- seq.int(1980L, 2018L)
+Breakpoint_Second_Table <- Breakpoint_Analysis$second_break %>% dplyr::transmute(
+  Measure = unname(breakpoint_outcome_labels[Outcome]),
+  `One-break estimate` = Best_One_Break,
+  `First break` = Best_Two_Break_1, `Second break` = Best_Two_Break_2,
+  `Sup-F` = round(Sup_F, 2),
+  `Bootstrap p` = formatC(Bootstrap_P, format = "f", digits = 4))
+knitr::kable(Breakpoint_Second_Table,
+  caption = "Exploratory one- versus two-break comparison", booktabs = TRUE)
 
-# ---------------------------------------------------------------------------
-# Wider point-estimate searches
-# ---------------------------------------------------------------------------
-
-Breakpoint_Search_Raw_Wide <- search_breakpoint(
-  Breakpoint_Data_Raw, break_candidates_wide)
-
-Breakpoint_Search_Normalized_Wide <- search_breakpoint(
-  Breakpoint_Data_Normalized, break_candidates_wide)
-
-# ---------------------------------------------------------------------------
-# Best-fitting widened breakpoint
-# ---------------------------------------------------------------------------
-
-Breakpoint_Best_Raw_Wide <- Breakpoint_Search_Raw_Wide %>%
-  dplyr::filter(is.finite(RSS)) %>%
-  dplyr::arrange(RSS, Break_Term) %>% dplyr::slice(1)
-
-Breakpoint_Best_Normalized_Wide <- Breakpoint_Search_Normalized_Wide %>%
-  dplyr::filter(is.finite(RSS)) %>%
-  dplyr::arrange(RSS, Break_Term) %>% dplyr::slice(1)
-
-Breakpoint_Best_Wide <- dplyr::bind_rows(
-  
-  Breakpoint_Best_Raw_Wide %>%
-    dplyr::mutate(Measure = "Mean absolute phi"),
-  
-  Breakpoint_Best_Normalized_Wide %>%
-    dplyr::mutate(Measure = "Margin-normalized phi"))
-
-# ---------------------------------------------------------------------------
-# Complete RSS profiles
-# ---------------------------------------------------------------------------
-
+# Plot the principal search, using the same panel order for both graphics.
+bp_plot_levels <- c("Mean absolute phi", "Margin-normalized phi")
 Breakpoint_Profile <- dplyr::bind_rows(
-  
-  Breakpoint_Search_Raw_Wide %>%
-    dplyr::mutate(Measure = "Mean absolute phi"),
-  
-  Breakpoint_Search_Normalized_Wide %>%
-    dplyr::mutate(Measure = "Margin-normalized phi")) %>% dplyr::mutate(
-    
-    Measure = factor(
-        Measure, levels = c("Mean absolute phi", "Margin-normalized phi")
-))
+  dplyr::mutate(Breakpoint_Search_Raw, Measure = bp_plot_levels[1]),
+  dplyr::mutate(Breakpoint_Search_Normalized, Measure = bp_plot_levels[2])
+) %>% dplyr::mutate(Measure = factor(Measure, levels = bp_plot_levels))
 
-# ---------------------------------------------------------------------------
-# RSS-profile figure
-# ---------------------------------------------------------------------------
+Breakpoint_Best <- Breakpoint_Profile %>% dplyr::group_by(Measure) %>%
+  dplyr::slice_min(RSS, n = 1, with_ties = FALSE) %>% dplyr::ungroup()
 
 p_breakpoint_profile <- ggplot2::ggplot(
   Breakpoint_Profile, ggplot2::aes(x = Break_Term, y = Delta_RSS)) +
@@ -4150,12 +3997,13 @@ p_breakpoint_profile <- ggplot2::ggplot(
   ggplot2::geom_point(size = 1.4) +
   
   ggplot2::geom_vline(
-    data = Breakpoint_Best_Wide, ggplot2::aes(xintercept = Break_Term),
+    data = Breakpoint_Best, ggplot2::aes(xintercept = Break_Term),
     linetype = "dashed", linewidth = 0.45) +
   
-  ggplot2::facet_wrap(~ Measure, ncol = 1, scales = "free_y") +
+  ggplot2::facet_wrap(~ Measure, ncol = 1, scales = "free_y",
+    labeller = phi_plot_labeller) +
   
-  ggplot2::scale_x_continuous(breaks = seq(1980, 2015, by = 5)) +
+  ggplot2::scale_x_continuous(breaks = seq(1960, 2020, by = 10)) +
   
   ggplot2::labs(
     title = "Breakpoint fit across candidate Supreme Court terms", x =
@@ -4183,87 +4031,18 @@ ggplot2::ggsave(
   units = "in")
 
 # ---------------------------------------------------------------------------
-# Wider term-cluster bootstrap
-# ---------------------------------------------------------------------------
-
-break_diag_boot_reps <- 1000L
-
-set.seed(20260908)
-
-Breakpoint_Bootstrap_Wide <- purrr::map_dfr(
-  seq_len(break_diag_boot_reps), function(r) {
-    
-    sampled_terms <- sample(
-      common_break_terms, size = length(common_break_terms), replace =
-        TRUE)
-    
-    term_frequency <- table(
-      factor(sampled_terms, levels = common_break_terms))
-    
-    term_weights <- stats::setNames(
-      as.numeric(term_frequency), as.character(common_break_terms))
-    
-    raw_weights <- unname(
-      term_weights[
-        as.character(Breakpoint_Data_Raw$term)])
-    
-    normalized_weights <- unname(
-      term_weights[
-        as.character(Breakpoint_Data_Normalized$term)])
-    
-    raw_search <- search_breakpoint(
-      Breakpoint_Data_Raw, break_candidates_wide, weights = raw_weights)
-    
-    normalized_search <- search_breakpoint(
-      Breakpoint_Data_Normalized, break_candidates_wide, weights =
-        normalized_weights)
-    
-    raw_break <- raw_search %>% dplyr::filter(is.finite(RSS)) %>%
-      dplyr::arrange(RSS, Break_Term) %>% dplyr::slice(1) %>%
-      dplyr::pull(Break_Term)
-    
-    normalized_break <- normalized_search %>%
-      dplyr::filter(is.finite(RSS)) %>%
-      dplyr::arrange(RSS, Break_Term) %>% dplyr::slice(1) %>%
-      dplyr::pull(Break_Term)
-    
-    tibble::tibble(
-      
-      Replicate = r,
-      
-      Raw_Break = raw_break,
-      
-      Normalized_Break = normalized_break)
-  })
-
-# ---------------------------------------------------------------------------
-# Bootstrap selection frequencies
-# ---------------------------------------------------------------------------
 
 Breakpoint_Bootstrap_Frequency <- dplyr::bind_rows(
-  
-  Breakpoint_Bootstrap_Wide %>%
-    dplyr::count(Raw_Break, name = "Selections") %>%
+  Breakpoint_Bootstrap %>% dplyr::count(Raw_Break, name = "Selections") %>%
     dplyr::rename(Break_Term = Raw_Break) %>%
-    dplyr::mutate(Measure = "Mean absolute phi"),
-  
-  Breakpoint_Bootstrap_Wide %>%
-    dplyr::count(Normalized_Break, name = "Selections") %>%
+    dplyr::mutate(Measure = bp_plot_levels[1]),
+  Breakpoint_Bootstrap %>% dplyr::count(Normalized_Break, name = "Selections") %>%
     dplyr::rename(Break_Term = Normalized_Break) %>%
-    dplyr::mutate(Measure = "Margin-normalized phi")) %>%
-  dplyr::group_by(Measure) %>% tidyr::complete(
-    Break_Term = break_candidates_wide, fill = list(Selections = 0L)) %>%
-  dplyr::mutate(
-    
-    Selection_Rate = Selections / sum(Selections),
-    
-    Measure = factor(
-        Measure, levels = c("Mean absolute phi", "Margin-normalized phi")
-)) %>% dplyr::ungroup()
-
-# ---------------------------------------------------------------------------
-# Bootstrap-frequency figure
-# ---------------------------------------------------------------------------
+    dplyr::mutate(Measure = bp_plot_levels[2])
+) %>% dplyr::group_by(Measure) %>%
+  tidyr::complete(Break_Term = break_candidates, fill = list(Selections = 0L)) %>%
+  dplyr::mutate(Selection_Rate = Selections / sum(Selections)) %>%
+  dplyr::ungroup() %>% dplyr::mutate(Measure = factor(Measure, levels = bp_plot_levels))
 
 p_breakpoint_bootstrap <- ggplot2::ggplot(
   Breakpoint_Bootstrap_Frequency,
@@ -4273,9 +4052,9 @@ p_breakpoint_bootstrap <- ggplot2::ggplot(
   
   ggplot2::geom_point(size = 1.3) +
   
-  ggplot2::facet_wrap(~ Measure, ncol = 1) +
+  ggplot2::facet_wrap(~ Measure, ncol = 1, labeller = phi_plot_labeller) +
   
-  ggplot2::scale_x_continuous(breaks = seq(1980, 2015, by = 5)) +
+  ggplot2::scale_x_continuous(breaks = seq(1960, 2020, by = 10)) +
   
   ggplot2::scale_y_continuous(
     labels = scales::percent_format(accuracy = 1)) +
@@ -4307,58 +4086,6 @@ ggplot2::ggsave(
     6.2, units = "in")
 
 # ---------------------------------------------------------------------------
-# Diagnostic summary
-# ---------------------------------------------------------------------------
-
-raw_wide_interval <- breakpoint_interval(
-  Breakpoint_Bootstrap_Wide$Raw_Break)
-
-normalized_wide_interval <- breakpoint_interval(
-  Breakpoint_Bootstrap_Wide$Normalized_Break)
-
-Breakpoint_Diagnostic_Summary <- tibble::tibble(
-  
-  Measure = c("Mean absolute phi", "Margin-normalized phi"),
-  
-  Original_Break = c(
-    Breakpoint_Best_Raw$Break_Term, Breakpoint_Best_Normalized$Break_Term),
-  
-  Wide_Break = c(
-    Breakpoint_Best_Raw_Wide$Break_Term,
-    Breakpoint_Best_Normalized_Wide$Break_Term),
-  
-  Bootstrap_Median = c(
-    raw_wide_interval[
-      "Median"], normalized_wide_interval[
-      "Median"]),
-  
-  CI_Lower = c(
-    raw_wide_interval[
-      "Lower"], normalized_wide_interval[
-      "Lower"]),
-  
-  CI_Upper = c(
-    raw_wide_interval[
-      "Upper"], normalized_wide_interval[
-      "Upper"]))
-
-Breakpoint_Diagnostic_Table <- Breakpoint_Diagnostic_Summary %>%
-  dplyr::transmute(
-    
-    Measure,
-    
-    `Original search` = paste0("OT", Original_Break),
-    
-    `Wider search` = paste0("OT", Wide_Break),
-    
-    `Bootstrap median` = paste0("OT", Bootstrap_Median),
-    
-    `95% bootstrap interval` = paste0("OT", CI_Lower, "-OT", CI_Upper))
-
-knitr::kable(
-  Breakpoint_Diagnostic_Table, caption =
-    "Breakpoint robustness to a wider candidate-term search", booktabs =
-    TRUE, align = c("l", "l", "l", "l", "l"))
 ```
 
 # Main Regression Models
@@ -4375,23 +4102,23 @@ Raw absolute phi is the principal outcome. Margin-normalized phi is estimated in
 
 ### Created objects
 
-- **Model_Data** — contested-case regression sample.
+-   **Model_Data** — contested-case regression sample.
 
-- **m_phi_time** — raw-phi model allowing the CSI slope to change by decade.
+-   **m_phi_time** — raw-phi model allowing the CSI slope to change by decade.
 
-- **m_phi_normalized_time** — corresponding normalized-phi model.
+-   **m_phi_normalized_time** — corresponding normalized-phi model.
 
-- **m_phi_post2010** — raw-phi pre-/post-2010 slope-change model.
+-   **m_phi_post2010** — raw-phi pre-/post-2010 slope-change model.
 
-- **m_phi_normalized_post2010** — corresponding normalized-phi model.
+-   **m_phi_normalized_post2010** — corresponding normalized-phi model.
 
-- **Inferential_Model_Results** — clustered coefficient and slope estimates.
+-   **Inferential_Model_Results** — clustered coefficient and slope estimates.
 
-- **Inferential_Model_Table** — publication-facing model summary.
+-   **Inferential_Model_Table** — publication-facing model summary.
 
-- **Inferential_Model_Fit** — full and incremental R-squared for the principal linear models.
+-   **Inferential_Model_Fit** — full and incremental R-squared for the principal linear models.
 
-- **Inferential_Model_Fit_Table** — compact companion model-fit table.
+-   **Inferential_Model_Fit_Table** — compact companion model-fit table.
 
 ```{r main-inferential-models}
 
@@ -4694,15 +4421,15 @@ Load the Clark–Lax–Rice pre-decision salience estimates, merge them with the
 
 **Created objects**
 
-- **CLR_PreDecision** — case-level Clark–Lax–Rice pre-decision salience estimates.
+-   **CLR_PreDecision** — case-level Clark–Lax–Rice pre-decision salience estimates.
 
-- **CLR_CaseData** — case-level Supreme Court data with the pre-decision salience estimates merged by case ID.
+-   **CLR_CaseData** — case-level Supreme Court data with the pre-decision salience estimates merged by case ID.
 
-- **CLR_Contested** — contested cases used for the pre-decision salience validation.
+-   **CLR_Contested** — contested cases used for the pre-decision salience validation.
 
-- **CLR_TermMismatches** — diagnostic table identifying inconsistent Supreme Court term coding across the merged datasets.
+-   **CLR_TermMismatches** — diagnostic table identifying inconsistent Supreme Court term coding across the merged datasets.
 
-- **CLR_MergeDiagnostics** — summary of the CLR overlap and resulting validation sample.
+-   **CLR_MergeDiagnostics** — summary of the CLR overlap and resulting validation sample.
 
 ```{r clr-predecision-import-merge, warning=FALSE, message=FALSE}
 
@@ -4832,21 +4559,21 @@ Estimate continuous-time and carried-over-breakpoint interactions for raw and ma
 
 **Created objects**
 
-- **m_clr_phi_time** — raw-∣ϕ∣\|\\phi\| model allowing the pre-decision salience slope to change continuously over time.
+-   **m_clr_phi_time** — raw-∣ϕ∣\|\\phi\| model allowing the pre-decision salience slope to change continuously over time.
 
-- **m_clr_phi_normalized_time** — corresponding margin-normalized-∣ϕ∣\|\\phi\| model.
+-   **m_clr_phi_normalized_time** — corresponding margin-normalized-∣ϕ∣\|\\phi\| model.
 
-- **m_clr_phi_break** — raw-∣ϕ∣\|\\phi\| model using the breakpoint carried over from the principal analysis.
+-   **m_clr_phi_break** — raw-∣ϕ∣\|\\phi\| model using the breakpoint carried over from the principal analysis.
 
-- **m_clr_phi_normalized_break** — corresponding margin-normalized-∣ϕ∣\|\\phi\| breakpoint model.
+-   **m_clr_phi_normalized_break** — corresponding margin-normalized-∣ϕ∣\|\\phi\| breakpoint model.
 
-- **CLR_PreDecision_Results** — clustered estimates from the pre-decision salience models.
+-   **CLR_PreDecision_Results** — clustered estimates from the pre-decision salience models.
 
-- **CLR_PreDecision_Table** — reader-facing summary of the pre-decision model estimates.
+-   **CLR_PreDecision_Table** — reader-facing summary of the pre-decision model estimates.
 
-- **CLR_PreDecision_Fit** — full and incremental R2R\^2 values for the pre-decision salience models.
+-   **CLR_PreDecision_Fit** — full and incremental R2R\^2 values for the pre-decision salience models.
 
-- **CLR_PreDecision_Fit_Table** — compact companion model-fit table.
+-   **CLR_PreDecision_Fit_Table** — compact companion model-fit table.
 
 ```{r clr-predecision-models, warning=FALSE}
 
@@ -5040,11 +4767,11 @@ knitr::kable(
 
 Visualize the two salience slopes implied by the pooled carried-over-breakpoint models. The fitted relationships use the common central support of pre-decision salience in the pre- and post-break periods.
 
-- **CLR_Break_Lines** — model-implied pre-decision salience relationships before and after the carried-over breakpoint.
+-   **CLR_Break_Lines** — model-implied pre-decision salience relationships before and after the carried-over breakpoint.
 
-- **CLR_LineLabels** — positions used to label the fitted period-specific relationships directly in the figure.
+-   **CLR_LineLabels** — positions used to label the fitted period-specific relationships directly in the figure.
 
-- **p_clr_predecision_break** — Figure 3 showing the fitted pre-decision salience relationships for raw and margin-normalized ∣ϕ∣\|\\phi\|.
+-   **p_clr_predecision_break** — Figure 3 showing the fitted pre-decision salience relationships for raw and margin-normalized ∣ϕ∣\|\\phi\|.
 
 ```{r figure-3-clr-predecision-break, warning=FALSE}
 # ---------------------------------------------------------------------------
@@ -5209,7 +4936,7 @@ CLR_Break_Lines <- dplyr::bind_rows(
     model = m_clr_phi_break,
     vcov_matrix = vcov_clr_phi_break,
     data = CLR_Contested,
-    outcome_label = "Absolute |φ|",
+    outcome_label = "Absolute \u03C6",
     salience_grid = clr_salience_grid
   ),
   
@@ -5217,7 +4944,7 @@ CLR_Break_Lines <- dplyr::bind_rows(
     model = m_clr_phi_normalized_break,
     vcov_matrix = vcov_clr_phi_normalized_break,
     data = CLR_Contested,
-    outcome_label = "Margin-normalized |φ|",
+    outcome_label = "Margin-normalized \u03C6",
     salience_grid = clr_salience_grid
   )
   
@@ -5227,8 +4954,8 @@ CLR_Break_Lines <- dplyr::bind_rows(
     Outcome = factor(
       Outcome,
       levels = c(
-        "Absolute |φ|",
-        "Margin-normalized |φ|"
+        "Absolute \u03C6",
+        "Margin-normalized \u03C6"
       )
     ),
     
@@ -5534,25 +5261,25 @@ Model CSI as the outcome and test whether coalition structure predicts coverage 
 
 **Created objects**
 
-- **Contamination_Data** — contested cases used for the decision-coverage contamination diagnostics.
+-   **Contamination_Data** — contested cases used for the decision-coverage contamination diagnostics.
 
-- **m_contam_strict_level** — model estimating the average CSI difference between strict appointment-party splits and mixed coalitions.
+-   **m_contam_strict_level** — model estimating the average CSI difference between strict appointment-party splits and mixed coalitions.
 
-- **m_contam_strict_time** — model estimating change in the strict-split CSI difference over time.
+-   **m_contam_strict_time** — model estimating change in the strict-split CSI difference over time.
 
-- **m_contam_strict_break** — model estimating change in the strict-split CSI difference after the carried-over breakpoint.
+-   **m_contam_strict_break** — model estimating change in the strict-split CSI difference after the carried-over breakpoint.
 
-- **m_contam_phi_time** — continuous absolute-∣ϕ∣\|\\phi\| model estimating change in the CSI–alignment relationship over time.
+-   **m_contam_phi_time** — continuous absolute-∣ϕ∣\|\\phi\| model estimating change in the CSI–alignment relationship over time.
 
-- **m_contam_phi_break** — continuous absolute-∣ϕ∣\|\\phi\| model estimating change in the CSI–alignment relationship after the breakpoint.
+-   **m_contam_phi_break** — continuous absolute-∣ϕ∣\|\\phi\| model estimating change in the CSI–alignment relationship after the breakpoint.
 
-- **Contamination_R2_Results** — full and incremental R2R\^2 values for the contamination diagnostics.
+-   **Contamination_R2_Results** — full and incremental R2R\^2 values for the contamination diagnostics.
 
-- **Contamination_R2_Table** — compact model-fit table for the contamination diagnostics.
+-   **Contamination_R2_Table** — compact model-fit table for the contamination diagnostics.
 
-- **Contamination_Results** — clustered coefficient estimates from the contamination models.
+-   **Contamination_Results** — clustered coefficient estimates from the contamination models.
 
-- **Contamination_Table** — reader-facing summary of the contamination estimates.
+-   **Contamination_Table** — reader-facing summary of the contamination estimates.
 
 ```{r csi-decision-coverage-contamination, warning=FALSE}
 
@@ -5758,19 +5485,19 @@ Test the principal interaction under issue-area controls, alternative contested-
 
 **Created objects**
 
-- **Robustness_Issue_Results** — OT2010 interaction estimates with issue-area controls.
+-   **Robustness_Issue_Results** — OT2010 interaction estimates with issue-area controls.
 
-- **Robustness_Sample_Results** — interaction estimates under alternative contested-case definitions.
+-   **Robustness_Sample_Results** — interaction estimates under alternative contested-case definitions.
 
-- **Robustness_Break_Results** — sensitivity estimates using the data-driven breakpoint.
+-   **Robustness_Break_Results** — sensitivity estimates using the data-driven breakpoint.
 
-- **Robustness_Fractional_Results** — fractional-logit robustness estimates.
+-   **Robustness_Fractional_Results** — fractional-logit robustness estimates.
 
-- **Robustness_Strict_Results** — strict-split linear-probability estimates.
+-   **Robustness_Strict_Results** — strict-split linear-probability estimates.
 
-- **Robustness_Model_Results** — combined results from all inferential robustness checks.
+-   **Robustness_Model_Results** — combined results from all inferential robustness checks.
 
-- **Robustness_Model_Table** — reader-facing comparison of the robustness estimates.
+-   **Robustness_Model_Table** — reader-facing comparison of the robustness estimates.
 
 ```{r inferential-robustness-checks}
 
