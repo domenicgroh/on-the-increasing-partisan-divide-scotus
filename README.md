@@ -16,7 +16,7 @@ and documentation for the source data used in the study.
 
 Version 1.1.0 of these replication materials is permanently archived on Zenodo:
 
-**DOI:** [10.5281/zenodo.22819677](https://doi.org/10.5281/zenodo.22819677)
+**DOI:** [10.5281/zenodo.25774567](https://doi.org/10.5281/zenodo.25774567)
 
 ## Data sources
 
